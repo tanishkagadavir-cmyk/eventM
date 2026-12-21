@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Teacher Login - MarksHub</title>
+  {{ layout_head }}
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-md-7 col-lg-5">
+        <div class="card-x p-4">
+          <div class="text-center mb-3">
+            <div class="icon-circle teal"><i class="bi bi-person-workspace"></i></div>
+            <h3 class="page-title mt-3 mb-0">Teacher Login</h3>
+            <p class="text-muted small">Add marks and analyse class performance</p>
+          </div>
+
+          <form method="post" novalidate>
+            <div class="mb-3">
+              <label class="form-label small">Email</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+                <input type="email" name="email" class="form-control" placeholder="teacher@example.com" required autofocus>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small">Password</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                <input type="password" name="password" id="pw" class="form-control" placeholder="Your password" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePw" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+            <button class="btn btn-brand w-100" style="background:linear-gradient(135deg,#0d9488,#06b6d4)" type="submit">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Login
+            </button>
+          </form>
+
+          <div class="alert alert-light border small mt-3 mb-2">
+            <i class="bi bi-info-circle me-1"></i>Demo teacher: <b>teacher@example.com</b> / <b>teacher123</b>
+          </div>
+          <p class="text-center small mb-0">
+            New teacher? <a href="{{ url_for('register') }}">Register</a> &middot;
+            <a href="{{ url_for('student_login') }}">Student login</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {{ layout_scripts }}
+  <script>
+    document.getElementById("togglePw").addEventListener("click", function () {
+      const pw = document.getElementById("pw");
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      this.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+  </script>
+</body>
+</html>

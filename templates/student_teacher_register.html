@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Register - MarksHub</title>
+  {{ layout_head }}
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="card-x p-4">
+          <div class="text-center mb-3">
+            <div class="icon-circle"><i class="bi bi-person-plus-fill"></i></div>
+            <h3 class="page-title mt-3 mb-0">Create your account</h3>
+            <p class="text-muted small">Students and teachers register here</p>
+          </div>
+
+          <form method="post" novalidate>
+            {% set role = form.get('role', 'student') %}
+            <div class="btn-group w-100 mb-3" role="group" aria-label="Account type">
+              <input type="radio" class="btn-check" name="role" id="r-student" value="student" {% if role != 'teacher' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="r-student"><i class="bi bi-person-fill me-1"></i> Student</label>
+              <input type="radio" class="btn-check" name="role" id="r-teacher" value="teacher" {% if role == 'teacher' %}checked{% endif %}>
+              <label class="btn btn-outline-primary" for="r-teacher"><i class="bi bi-person-workspace me-1"></i> Teacher</label>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small">Full name</label>
+                <input type="text" name="name" class="form-control" value="{{ form.get('name', '') }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Email</label>
+                <input type="email" name="email" class="form-control" value="{{ form.get('email', '') }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Phone (optional)</label>
+                <input type="tel" name="phone" class="form-control" value="{{ form.get('phone', '') }}">
+              </div>
+
+              <!-- student-only -->
+              <div class="col-md-6 student-only">
+                <label class="form-label small">Roll number</label>
+                <input type="text" name="roll_no" class="form-control" value="{{ form.get('roll_no', '') }}" placeholder="e.g. BCA010">
+              </div>
+              <div class="col-md-6 student-only">
+                <label class="form-label small">Course</label>
+                <input type="text" name="course" class="form-control" value="{{ form.get('course', '') }}" placeholder="e.g. BCA">
+              </div>
+
+              <!-- teacher-only -->
+              <div class="col-md-6 teacher-only d-none">
+                <label class="form-label small">Department</label>
+                <input type="text" name="department" class="form-control" value="{{ form.get('department', '') }}" placeholder="e.g. Computer Applications">
+              </div>
+              <div class="col-md-6 teacher-only d-none">
+                <label class="form-label small">Teacher access code</label>
+                <input type="password" name="access_code" class="form-control" placeholder="Given by the administrator">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small">Password</label>
+                <input type="password" name="password" class="form-control" minlength="6" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Confirm password</label>
+                <input type="password" name="confirm" class="form-control" minlength="6" required>
+              </div>
+            </div>
+
+            <button class="btn btn-brand w-100 mt-4" type="submit"><i class="bi bi-check2-circle me-1"></i> Register</button>
+          </form>
+
+          <p class="text-center small mt-3 mb-0">
+            Already registered? <a href="{{ url_for('student_login') }}">Student login</a> &middot;
+            <a href="{{ url_for('teacher_login') }}">Teacher login</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {{ layout_scripts }}
+  <script>
+    function syncRole() {
+      const teacher = document.getElementById("r-teacher").checked;
+      document.querySelectorAll(".student-only").forEach(el => el.classList.toggle("d-none", teacher));
+      document.querySelectorAll(".teacher-only").forEach(el => el.classList.toggle("d-none", !teacher));
+    }
+    document.querySelectorAll('input[name="role"]').forEach(r => r.addEventListener("change", syncRole));
+    syncRole();
+  </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>{{ 'View Marks' if user['role'] == 'teacher' else 'My Marks' }} - MarksHub</title>
+  {{ layout_head }}
+  <style>
+    .result-card { transition: transform .3s, box-shadow .3s; }
+    .result-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(79,70,229,.2); }
+    .metric { background: #f5f6ff; border-radius: 12px; padding: .5rem .8rem; text-align: center; }
+    .metric b { font-size: 1.1rem; display: block; }
+    .empty { text-align: center; padding: 3rem 1rem; }
+    .empty i { font-size: 3.5rem; color: #a5b4fc; display: block; animation: bob 3s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <h2 class="page-title mb-0">
+        {% if user['role'] == 'teacher' %}<i class="bi bi-table me-2"></i>All Marks{% else %}<i class="bi bi-journal-text me-2"></i>My Marks{% endif %}
+      </h2>
+      {% if user['role'] == 'teacher' %}
+        <a href="{{ url_for('add_marks') }}" class="btn btn-brand"><i class="bi bi-journal-plus me-1"></i> Add Marks</a>
+      {% else %}
+        <a href="{{ url_for('dashboard') }}#analytics" class="btn btn-outline-primary rounded-3"><i class="bi bi-graph-up-arrow me-1"></i> View Analytics</a>
+      {% endif %}
+    </div>
+
+    {% if user['role'] == 'teacher' %}
+      <form class="card-x p-3 mb-4" method="get" action="{{ url_for('view_marks') }}">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small mb-1">Student</label>
+            <select name="student" class="form-select">
+              <option value="">All students</option>
+              {% for s in students %}
+                <option value="{{ s['id'] }}" {% if selected == s['id'] %}selected{% endif %}>{{ s['name'] }} ({{ s['roll_no'] }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small mb-1">Search</label>
+            <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Exam, student name or roll number">
+          </div>
+          <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-brand flex-grow-1" type="submit"><i class="bi bi-funnel-fill me-1"></i> Filter</button>
+            <a href="{{ url_for('view_marks') }}" class="btn btn-outline-secondary">Reset</a>
+          </div>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if not results %}
+      <div class="card-x empty">
+        <i class="bi bi-journal-x"></i>
+        <h5 class="mt-3">No marks found</h5>
+        <p class="text-muted mb-0">
+          {% if user['role'] == 'teacher' %}Add marks for a student to see them here.{% else %}Your marks will appear here once a teacher adds them.{% endif %}
+        </p>
+      </div>
+    {% else %}
+      <div class="row g-4">
+        {% for r in results %}
+        <div class="col-lg-6" style="animation: rowIn .5s ease both; animation-delay: {{ loop.index0 * 80 }}ms">
+          <div class="card-x result-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h5 class="fw-bold mb-0">{{ r.exam }}</h5>
+                {% if user['role'] == 'teacher' %}
+                  <div class="small text-muted"><i class="bi bi-person-fill me-1"></i>{{ r.student_name }} ({{ r.roll_no }})</div>
+                {% endif %}
+                <div class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ r.created_at[:10] }} &middot; by {{ r.teacher_name }}</div>
+              </div>
+              <span class="grade-pill {{ r.grade|grade_color }}" title="Grade">{{ r.grade }}</span>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-4"><div class="metric"><small class="text-muted">Total</small><b>{{ r.total|num }}/{{ r.max_total|num }}</b></div></div>
+              <div class="col-4"><div class="metric"><small class="text-muted">Average</small><b>{{ r.average|num }}</b></div></div>
+              <div class="col-4"><div class="metric"><small class="text-muted">Percentage</small><b>{{ r.percentage|num }}%</b></div></div>
+            </div>
+
+            {% for s in r.subjects %}
+              {% set p = s.marks / s.max_marks * 100 %}
+              {% set bar = 'bg-success' if p >= 75 else 'bg-primary' if p >= 50 else 'bg-warning' if p >= 40 else 'bg-danger' %}
+              <div class="mb-2">
+                <div class="d-flex justify-content-between small"><span>{{ s.subject }}</span><b>{{ s.marks|num }} / {{ s.max_marks|num }}</b></div>
+                <div class="progress" style="height:7px"><div class="progress-bar {{ bar }}" style="width:{{ p }}%"></div></div>
+              </div>
+            {% endfor %}
+
+            {% if user['role'] == 'teacher' %}
+              <form class="text-end mt-3" method="post" action="{{ url_for('delete_result', result_id=r.id) }}"
+                    onsubmit="return confirm('Delete this result for {{ r.student_name|e }}?');">
+                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i> Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </main>
+
+  {{ layout_scripts }}
+</body>
+</html>

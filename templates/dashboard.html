@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Dashboard - MarksHub</title>
+  {{ layout_head }}
+  <style>
+    .stat-card { border-radius: 18px; color: #fff; padding: 1.2rem 1.4rem; position: relative; overflow: hidden; transition: transform .3s; animation: rise .6s ease both; }
+    .stat-card:hover { transform: translateY(-6px) rotateX(6deg); }
+    .stat-card .bg-icon { position: absolute; right: -6px; bottom: -14px; font-size: 4.8rem; opacity: .18; }
+    .stat-card .num { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+    .s1 { background: linear-gradient(135deg, #4f46e5, #818cf8); }
+    .s2 { background: linear-gradient(135deg, #0891b2, #22d3ee); }
+    .s3 { background: linear-gradient(135deg, #d97706, #fbbf24); }
+    .s4 { background: linear-gradient(135deg, #059669, #34d399); }
+    .chart-box { position: relative; height: 290px; }
+    .empty { text-align: center; padding: 3rem 1rem; }
+    .empty i { font-size: 3.5rem; color: #a5b4fc; display: block; animation: bob 3s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="page-title mb-0">Hello, {{ user['name'] }}</h2>
+        <p class="text-muted mb-0">{{ user['role']|capitalize }} dashboard &amp; analytics</p>
+      </div>
+      {% if user['role'] == 'teacher' %}
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('add_marks') }}" class="btn btn-brand"><i class="bi bi-journal-plus me-1"></i> Add Marks</a>
+          <a href="{{ url_for('view_marks') }}" class="btn btn-outline-primary rounded-3"><i class="bi bi-table me-1"></i> View Marks</a>
+        </div>
+      {% else %}
+        <a href="{{ url_for('view_marks') }}" class="btn btn-brand"><i class="bi bi-journal-text me-1"></i> View My Marks</a>
+      {% endif %}
+    </div>
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+      {% if user['role'] == 'teacher' %}
+        <div class="col-6 col-lg-3"><div class="stat-card s1"><i class="bi bi-people-fill bg-icon"></i><div class="small">Students</div><div class="num counter" data-target="{{ data.stats.students }}" data-dec="0">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s2"><i class="bi bi-journal-check bg-icon"></i><div class="small">Results recorded</div><div class="num counter" data-target="{{ data.stats.results }}" data-dec="0">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s3"><i class="bi bi-bar-chart-fill bg-icon"></i><div class="small">Class average</div><div class="num"><span class="counter" data-target="{{ data.stats.avg_pct }}" data-dec="1">0</span>%</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s4"><i class="bi bi-trophy-fill bg-icon"></i><div class="small">Pass rate</div><div class="num"><span class="counter" data-target="{{ data.stats.pass_rate }}" data-dec="1">0</span>%</div></div></div>
+      {% else %}
+        <div class="col-6 col-lg-3"><div class="stat-card s1"><i class="bi bi-journal-check bg-icon"></i><div class="small">Exams taken</div><div class="num counter" data-target="{{ data.stats.exams }}" data-dec="0">0</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s2"><i class="bi bi-bar-chart-fill bg-icon"></i><div class="small">Average percentage</div><div class="num"><span class="counter" data-target="{{ data.stats.avg_pct }}" data-dec="1">0</span>%</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s3"><i class="bi bi-star-fill bg-icon"></i><div class="small">Best result</div><div class="num"><span class="counter" data-target="{{ data.stats.best }}" data-dec="1">0</span>%</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card s4"><i class="bi bi-award-fill bg-icon"></i><div class="small">Latest grade</div><div class="num">{{ data.stats.latest_grade }}</div></div></div>
+      {% endif %}
+    </div>
+
+    <h4 class="page-title mb-3" id="analytics"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h4>
+
+    {% if not data.has_data %}
+      <div class="card-x empty">
+        <i class="bi bi-bar-chart-line"></i>
+        <h5 class="mt-3">No marks recorded yet</h5>
+        {% if user['role'] == 'teacher' %}
+          <p class="text-muted">Add marks for a student to see charts here.</p>
+          <a href="{{ url_for('add_marks') }}" class="btn btn-brand">Add Marks</a>
+        {% else %}
+          <p class="text-muted">Your analytics will appear once a teacher adds your marks.</p>
+        {% endif %}
+      </div>
+
+    {% elif user['role'] == 'teacher' %}
+      <div class="row g-4">
+        <div class="col-lg-7"><div class="card-x p-3"><h6 class="fw-bold">Average score by subject (%)</h6><div class="chart-box"><canvas id="subjectChart"></canvas></div></div></div>
+        <div class="col-lg-5"><div class="card-x p-3"><h6 class="fw-bold">Grade distribution</h6><div class="chart-box"><canvas id="gradeChart"></canvas></div></div></div>
+        <div class="col-lg-7"><div class="card-x p-3"><h6 class="fw-bold">Class average by exam (%)</h6><div class="chart-box"><canvas id="examChart"></canvas></div></div></div>
+        <div class="col-lg-5">
+          <div class="card-x p-3 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-1"></i>Top performers</h6>
+            {% for t in data.top %}
+              <div class="mb-3">
+                <div class="d-flex justify-content-between small">
+                  <span><b>{{ loop.index }}.</b> {{ t.name }} <span class="text-muted">({{ t.roll_no }})</span></span>
+                  <b>{{ t.avg_pct|num }}%</b>
+                </div>
+                <div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:{{ t.avg_pct }}%"></div></div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    {% else %}
+      <div class="row g-4">
+        <div class="col-lg-7"><div class="card-x p-3"><h6 class="fw-bold">Performance trend (% per exam)</h6><div class="chart-box"><canvas id="trendChart"></canvas></div></div></div>
+        <div class="col-lg-5"><div class="card-x p-3"><h6 class="fw-bold">Subject strength (average %)</h6><div class="chart-box"><canvas id="subjectChart"></canvas></div></div></div>
+        <div class="col-12">
+          <div class="card-x p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Latest result: {{ data.latest.exam }}</h6>
+              <span class="grade-pill {{ data.latest.grade|grade_color }}">{{ data.latest.grade }}</span>
+            </div>
+            <div class="row g-3">
+              {% for s in data.latest.subjects %}
+                {% set bar = 'bg-success' if s.pct >= 75 else 'bg-primary' if s.pct >= 50 else 'bg-warning' if s.pct >= 40 else 'bg-danger' %}
+                <div class="col-md-6">
+                  <div class="d-flex justify-content-between small"><span>{{ s.subject }}</span><b>{{ s.marks|num }} / {{ s.max_marks|num }}</b></div>
+                  <div class="progress" style="height:8px"><div class="progress-bar {{ bar }}" style="width:{{ s.pct }}%"></div></div>
+                </div>
+              {% endfor %}
+            </div>
+            <div class="d-flex flex-wrap gap-4 mt-3 small text-muted">
+              <span>Total: <b>{{ data.latest.total|num }} / {{ data.latest.max_total|num }}</b></span>
+              <span>Average: <b>{{ data.latest.average|num }}</b></span>
+              <span>Percentage: <b>{{ data.latest.percentage|num }}%</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  {{ layout_scripts }}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    const data = {{ data|tojson }};
+    const role = {{ user['role']|tojson }};
+    const palette = ["#4f46e5", "#06b6d4", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6"];
+    const gradeColors = ["#059669", "#10b981", "#4f46e5", "#06b6d4", "#f59e0b", "#94a3b8", "#ef4444"];
+    Chart.defaults.font.family = "Poppins, system-ui, sans-serif";
+
+    // animated counters
+    document.querySelectorAll(".counter").forEach(el => {
+      const target = parseFloat(el.dataset.target) || 0;
+      const dec = parseInt(el.dataset.dec || "0", 10);
+      let frame = 0;
+      const frames = 40;
+      const timer = setInterval(() => {
+        frame++;
+        el.textContent = (target * frame / frames).toFixed(dec);
+        if (frame >= frames) clearInterval(timer);
+      }, 25);
+    });
+
+    const pctScale = { y: { min: 0, max: 100, ticks: { callback: v => v + "%" } }, x: { grid: { display: false } } };
+
+    if (data.has_data) {
+      if (role === "student") {
+        new Chart(document.getElementById("trendChart"), {
+          type: "line",
+          data: { labels: data.trend.labels, datasets: [{
+            label: "Percentage", data: data.trend.values, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,.15)",
+            fill: true, tension: .35, pointRadius: 5, pointBackgroundColor: "#4f46e5" }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: pctScale }
+        });
+        new Chart(document.getElementById("subjectChart"), {
+          type: "radar",
+          data: { labels: data.subjects.labels, datasets: [{
+            label: "Average %", data: data.subjects.values, borderColor: "#06b6d4", backgroundColor: "rgba(6,182,212,.25)", pointBackgroundColor: "#06b6d4" }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                     scales: { r: { min: 0, max: 100, ticks: { stepSize: 25 } } } }
+        });
+      } else {
+        new Chart(document.getElementById("subjectChart"), {
+          type: "bar",
+          data: { labels: data.subjects.labels, datasets: [{
+            label: "Average %", data: data.subjects.values, borderRadius: 10,
+            backgroundColor: data.subjects.labels.map((_, i) => palette[i % palette.length]) }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: pctScale }
+        });
+        new Chart(document.getElementById("gradeChart"), {
+          type: "doughnut",
+          data: { labels: data.grades.labels, datasets: [{ data: data.grades.values, backgroundColor: gradeColors, borderWidth: 2 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom" } } }
+        });
+        new Chart(document.getElementById("examChart"), {
+          type: "line",
+          data: { labels: data.exams.labels, datasets: [{
+            label: "Class average %", data: data.exams.values, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,.15)",
+            fill: true, tension: .35, pointRadius: 5, pointBackgroundColor: "#10b981" }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: pctScale }
+        });
+      }
+    }
+  </script>
+</body>
+</html>

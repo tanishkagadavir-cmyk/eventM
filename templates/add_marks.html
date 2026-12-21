@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Add Marks - MarksHub</title>
+  {{ layout_head }}
+  <style>
+    .preview { position: sticky; top: 90px; }
+    .preview .big { font-size: 1.9rem; font-weight: 800; color: #4f46e5; }
+    #gradeBox { transition: transform .3s, background .3s; }
+    #gradeBox.pop { animation: pop .4s ease; }
+    @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.25) rotate(-4deg); } 100% { transform: scale(1); } }
+    #rows tr { animation: rowIn .4s ease both; }
+  </style>
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <h2 class="page-title mb-4"><i class="bi bi-journal-plus me-2"></i>Add Marks</h2>
+
+    {% if not students %}
+      <div class="card-x p-4 text-center">
+        <h5>No students registered yet</h5>
+        <p class="text-muted mb-0">Students must register before you can add marks.</p>
+      </div>
+    {% else %}
+    <form method="post" novalidate>
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card-x p-4">
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label class="form-label small">Student</label>
+                <select name="student_id" class="form-select" required>
+                  <option value="">Choose a student...</option>
+                  {% for s in students %}
+                    <option value="{{ s['id'] }}" {% if form.get('student_id', '')|string == s['id']|string %}selected{% endif %}>{{ s['name'] }} ({{ s['roll_no'] }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Exam name</label>
+                <input type="text" name="exam" class="form-control" list="examList" maxlength="60" value="{{ form.get('exam', '') }}" placeholder="e.g. Mid Term" required>
+                <datalist id="examList">
+                  <option value="Unit Test 1"><option value="Unit Test 2"><option value="Mid Term"><option value="Final Exam"><option value="Assignment">
+                </datalist>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0">Subjects &amp; marks</h6>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addRow"><i class="bi bi-plus-lg me-1"></i> Add subject</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead><tr><th>Subject</th><th style="width:140px">Marks</th><th style="width:140px">Out of</th><th style="width:50px"></th></tr></thead>
+                <tbody id="rows">
+                  {% for r in rows %}
+                  <tr>
+                    <td><input type="text" name="subject" class="form-control" maxlength="40" value="{{ r.subject }}" required></td>
+                    <td><input type="number" name="marks" class="form-control" step="0.01" min="0" value="{{ r.marks }}" required></td>
+                    <td><input type="number" name="max_marks" class="form-control" step="0.01" min="1" value="{{ r.max_marks }}" required></td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove" aria-label="Remove subject"><i class="bi bi-x-lg"></i></button></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live preview -->
+        <div class="col-lg-4">
+          <div class="card-x p-4 preview">
+            <h6 class="fw-bold mb-3"><i class="bi bi-calculator-fill text-primary me-1"></i>Live calculation</h6>
+            <div class="row g-3 text-center">
+              <div class="col-6"><div class="text-muted small">Total</div><div class="big" id="pvTotal">0</div></div>
+              <div class="col-6"><div class="text-muted small">Average</div><div class="big" id="pvAvg">0</div></div>
+              <div class="col-6"><div class="text-muted small">Percentage</div><div class="big" id="pvPct">0%</div></div>
+              <div class="col-6"><div class="text-muted small">Grade</div><span class="grade-pill secondary" id="gradeBox">-</span></div>
+            </div>
+            <div class="progress mt-4" style="height:10px"><div class="progress-bar" id="pvBar" style="width:0%"></div></div>
+            <p class="small text-muted mt-3 mb-4">Preview only. Final values are calculated and saved by the server.</p>
+            <button class="btn btn-brand w-100" type="submit"><i class="bi bi-check2-circle me-1"></i> Save marks</button>
+          </div>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+  </main>
+
+  {{ layout_scripts }}
+  <script>
+    const SCALE = {{ scale|tojson }};
+    const body = document.getElementById("rows");
+    if (body) {
+      const colors = { "A+": "success", "A": "success", "B": "primary", "C": "info", "D": "warning", "E": "secondary", "F": "danger" };
+      const gradeBox = document.getElementById("gradeBox");
+      let lastGrade = "";
+
+      const gradeFor = p => { for (const [limit, g] of SCALE) { if (p >= limit) return g; } return "F"; };
+      const fmt = n => String(Math.round(n * 100) / 100);
+
+      function rowHtml() {
+        return `<tr>
+          <td><input type="text" name="subject" class="form-control" maxlength="40" required></td>
+          <td><input type="number" name="marks" class="form-control" step="0.01" min="0" required></td>
+          <td><input type="number" name="max_marks" class="form-control" step="0.01" min="1" value="100" required></td>
+          <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove" aria-label="Remove subject"><i class="bi bi-x-lg"></i></button></td>
+        </tr>`;
+      }
+
+      function recalc() {
+        let total = 0, max = 0, count = 0;
+        body.querySelectorAll("tr").forEach(tr => {
+          const m = parseFloat(tr.querySelector('[name="marks"]').value);
+          const x = parseFloat(tr.querySelector('[name="max_marks"]').value);
+          if (!isNaN(m) && !isNaN(x) && x > 0) { total += m; max += x; count++; }
+        });
+        const pct = max > 0 ? Math.round(total / max * 10000) / 100 : 0;
+        const grade = count ? gradeFor(pct) : "-";
+
+        document.getElementById("pvTotal").textContent = fmt(total) + (max ? " / " + fmt(max) : "");
+        document.getElementById("pvAvg").textContent = count ? fmt(total / count) : "0";
+        document.getElementById("pvPct").textContent = fmt(pct) + "%";
+        document.getElementById("pvBar").style.width = Math.min(pct, 100) + "%";
+
+        gradeBox.textContent = grade;
+        gradeBox.className = "grade-pill " + (colors[grade] || "secondary");
+        if (grade !== lastGrade) { gradeBox.classList.add("pop"); lastGrade = grade; }
+      }
+
+      document.getElementById("addRow").addEventListener("click", () => {
+        body.insertAdjacentHTML("beforeend", rowHtml());
+        body.lastElementChild.querySelector("input").focus();
+        recalc();
+      });
+      body.addEventListener("input", recalc);
+      body.addEventListener("click", e => {
+        const btn = e.target.closest(".remove");
+        if (btn && body.rows.length > 1) { btn.closest("tr").remove(); recalc(); }
+      });
+      recalc();
+    }
+  </script>
+</body>
+</html>

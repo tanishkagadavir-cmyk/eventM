@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Profile - MarksHub</title>
+  {{ layout_head }}
+</head>
+<body>
+  {{ layout_nav }}
+
+  <main class="container py-4">
+    <h2 class="page-title mb-4"><i class="bi bi-person-circle me-2"></i>My Profile</h2>
+
+    <div class="row g-4">
+      <!-- Summary card -->
+      <div class="col-lg-4">
+        <div class="card-x p-4 text-center">
+          <div class="avatar mx-auto mb-3">{{ user['name'][:1]|upper }}</div>
+          <h4 class="mb-1">{{ user['name'] }}</h4>
+          <span class="badge rounded-pill text-bg-primary mb-3">{{ user['role']|capitalize }}</span>
+
+          <ul class="list-unstyled text-start small mb-3">
+            <li class="mb-2"><i class="bi bi-envelope-fill text-primary me-2"></i>{{ user['email'] }}</li>
+            <li class="mb-2"><i class="bi bi-telephone-fill text-primary me-2"></i>{{ user['phone'] or 'Not added' }}</li>
+            {% if user['role'] == 'student' %}
+              <li class="mb-2"><i class="bi bi-hash text-primary me-2"></i>Roll no: {{ user['roll_no'] }}</li>
+              <li class="mb-2"><i class="bi bi-book-fill text-primary me-2"></i>{{ user['course'] }}</li>
+            {% else %}
+              <li class="mb-2"><i class="bi bi-building text-primary me-2"></i>{{ user['department'] }}</li>
+            {% endif %}
+            <li><i class="bi bi-calendar-check-fill text-primary me-2"></i>Joined {{ user['created_at'][:10] }}</li>
+          </ul>
+
+          <div class="row g-2 text-center">
+            {% if user['role'] == 'student' %}
+              <div class="col-6"><div class="border rounded-3 py-2"><b class="fs-5">{{ summary.exams }}</b><div class="small text-muted">Exams</div></div></div>
+              <div class="col-6"><div class="border rounded-3 py-2"><b class="fs-5">{{ summary.avg|num }}%</b><div class="small text-muted">Average</div></div></div>
+            {% else %}
+              <div class="col-6"><div class="border rounded-3 py-2"><b class="fs-5">{{ summary.recorded }}</b><div class="small text-muted">Results added</div></div></div>
+              <div class="col-6"><div class="border rounded-3 py-2"><b class="fs-5">{{ summary.students }}</b><div class="small text-muted">Students</div></div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Forms -->
+      <div class="col-lg-8">
+        <div class="card-x p-4 mb-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-pencil-square text-primary me-1"></i>Edit profile</h5>
+          <form method="post" novalidate>
+            <input type="hidden" name="action" value="profile">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small">Full name</label>
+                <input type="text" name="name" class="form-control" value="{{ user['name'] }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Email</label>
+                <input type="email" name="email" class="form-control" value="{{ user['email'] }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Phone</label>
+                <input type="tel" name="phone" class="form-control" value="{{ user['phone'] or '' }}">
+              </div>
+              {% if user['role'] == 'student' %}
+                <div class="col-md-6">
+                  <label class="form-label small">Course</label>
+                  <input type="text" name="course" class="form-control" value="{{ user['course'] }}" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Roll number (cannot be changed)</label>
+                  <input type="text" class="form-control" value="{{ user['roll_no'] }}" disabled>
+                </div>
+              {% else %}
+                <div class="col-md-6">
+                  <label class="form-label small">Department</label>
+                  <input type="text" name="department" class="form-control" value="{{ user['department'] }}" required>
+                </div>
+              {% endif %}
+            </div>
+            <button class="btn btn-brand mt-4" type="submit"><i class="bi bi-save2 me-1"></i> Save changes</button>
+          </form>
+        </div>
+
+        <div class="card-x p-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill text-primary me-1"></i>Change password</h5>
+          <form method="post" novalidate>
+            <input type="hidden" name="action" value="password">
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label small">Current password</label><input type="password" name="current" class="form-control" required></div>
+              <div class="col-md-4"><label class="form-label small">New password</label><input type="password" name="new" class="form-control" minlength="6" required></div>
+              <div class="col-md-4"><label class="form-label small">Confirm new password</label><input type="password" name="confirm" class="form-control" minlength="6" required></div>
+            </div>
+            <button class="btn btn-outline-primary rounded-3 mt-4" type="submit"><i class="bi bi-key-fill me-1"></i> Update password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {{ layout_scripts }}
+</body>
+</html>
